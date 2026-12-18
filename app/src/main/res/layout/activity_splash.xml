@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_canvas">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <FrameLayout
+            android:layout_width="164dp"
+            android:layout_height="164dp">
+
+            <View
+                android:id="@+id/splashHalo"
+                android:layout_width="152dp"
+                android:layout_height="152dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_logo_halo" />
+
+            <FrameLayout
+                android:layout_width="116dp"
+                android:layout_height="116dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_logo_card"
+                android:clipToOutline="true"
+                android:elevation="10dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/logo" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mi"
+                android:textColor="@color/text_primary"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Plant"
+                android:textColor="@color/brand_green_accent"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Smart Plant Telemetry"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp" />
+
+        <FrameLayout
+            android:layout_width="132dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="22dp"
+            android:background="#3894A3B8">
+
+            <View
+                android:id="@+id/splashLoaderBar"
+                android:layout_width="44dp"
+                android:layout_height="match_parent"
+                android:background="@color/brand_green_accent" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_canvas"
+    android:orientation="vertical">
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.miplant.mobile.ui.view.PrismBannerView android:layout_width="match_parent" android:layout_height="match_parent" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="40dp" android:paddingBottom="16dp">
+            <ImageView android:id="@+id/btnPrefBack" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/ic_arrow_left" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="Preference Filter UI" android:textColor="@color/text_primary" android:textSize="19sp" android:textStyle="bold" />
+            <View android:layout_width="36dp" android:layout_height="36dp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="22dp" android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="28dp">
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Appearance Table View" android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="26dp" android:text="Choose how you'd like the activity filter menu to open in the app." android:textColor="@color/text_secondary" android:textSize="13sp" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="24dp" android:orientation="horizontal">
+
+                <!-- Option 1: Bottom Sheet -->
+                <LinearLayout android:id="@+id/optFilterBottomSheet" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="245dp">
+                        <FrameLayout android:id="@+id/shellBottomSheet" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="4dp" android:background="@drawable/bg_phone_shell_selected" android:padding="8dp">
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="#0B1525" android:orientation="vertical" android:padding="6dp">
+                                <View android:layout_width="match_parent" android:layout_height="18dp" android:layout_marginBottom="6dp" android:background="#FFFFFF" />
+                                <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#14243B" />
+                                <LinearLayout android:layout_width="match_parent" android:layout_height="94dp" android:layout_marginTop="-68dp" android:background="@drawable/bg_bottom_sheet" android:gravity="center_horizontal" android:orientation="vertical" android:padding="8dp">
+                                    <View android:layout_width="60dp" android:layout_height="3dp" android:layout_marginBottom="8dp" android:background="#B8E2E8F0" />
+                                    <View android:layout_width="match_parent" android:layout_height="14dp" android:layout_marginBottom="6dp" android:background="#364962" />
+                                    <View android:layout_width="match_parent" android:layout_height="14dp" android:layout_marginBottom="10dp" android:background="#14243B" />
+                                    <View android:layout_width="36dp" android:layout_height="12dp" android:layout_gravity="end" android:background="@drawable/bg_btn_apply_pill" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </FrameLayout>
+                        <FrameLayout android:id="@+id/badgeBottomSheet" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="top|end" android:background="@drawable/bg_btn_blue_12" android:elevation="6dp">
+                            <ImageView android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="center" android:src="@drawable/ic_check" />
+                        </FrameLayout>
+                    </FrameLayout>
+                    <TextView android:id="@+id/tvOptBottomSheet" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Bottom Sheet" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Slide-up menu" android:textColor="@color/text_muted" android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- Option 2: Inline Panel -->
+                <LinearLayout android:id="@+id/optFilterInline" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="245dp">
+                        <FrameLayout android:id="@+id/shellInline" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="4dp" android:background="@drawable/bg_phone_shell" android:padding="8dp">
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="#0B1525" android:orientation="vertical" android:padding="6dp">
+                                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:background="#14243B" android:orientation="vertical" android:padding="6dp">
+                                    <View android:layout_width="match_parent" android:layout_height="16dp" android:layout_marginBottom="6dp" android:background="#FFFFFF" />
+                                    <View android:layout_width="match_parent" android:layout_height="14dp" android:layout_marginBottom="5dp" android:background="#364962" />
+                                    <View android:layout_width="match_parent" android:layout_height="14dp" android:layout_marginBottom="8dp" android:background="#0F1B2E" />
+                                    <View android:layout_width="36dp" android:layout_height="12dp" android:layout_gravity="end" android:background="@drawable/bg_btn_apply_pill" />
+                                </LinearLayout>
+                                <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="#14243B" />
+                            </LinearLayout>
+                        </FrameLayout>
+                        <FrameLayout android:id="@+id/badgeInline" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="top|end" android:background="@drawable/bg_btn_blue_12" android:elevation="6dp" android:visibility="gone">
+                            <ImageView android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="center" android:src="@drawable/ic_check" />
+                        </FrameLayout>
+                    </FrameLayout>
+                    <TextView android:id="@+id/tvOptInline" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Inline Panel" android:textColor="@color/text_secondary" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Expands at top" android:textColor="@color/text_muted" android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_surface"
+                android:padding="14dp"
+                android:text="Your selected layout applies immediately when opening filters on the Activity screen."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
