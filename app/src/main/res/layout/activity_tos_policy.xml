@@ -13,7 +13,7 @@
 
         <com.miplant.mobile.ui.view.PrismBannerView
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="100dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -41,7 +41,7 @@
         android:paddingBottom="12dp">
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="PRIVACY POLICY &amp; TERMS" android:textColor="@color/text_primary" android:textSize="24sp" android:textStyle="bold" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="MiPlant · Last Updated: November 26, 2026" android:textColor="@color/text_muted" android:textSize="11sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="MiPlant Â· Last Updated: November 26, 2026" android:textColor="@color/text_muted" android:textSize="11sp" />
         <TextView android:id="@+id/tvTosSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Complete your registration by reviewing and accepting our policy." android:textColor="@color/text_secondary" android:textSize="13sp" />
     </LinearLayout>
 
