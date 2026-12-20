@@ -1,4 +1,6 @@
 package com.miplant.mobile.ui.devices;
+import androidx.recyclerview.widget.DiffUtil;
+import java.util.Objects;
 
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
@@ -121,6 +123,7 @@ public class DevicesFragment extends Fragment {
         lineOnline.setBackgroundColor("online".equals(statusFilter) ? 0xFF22C55E : 0x00000000);
         lineOffline.setBackgroundColor("offline".equals(statusFilter) ? 0xFFEF4444 : 0x00000000);
 
+        List<IoTDevice> oldList = new ArrayList<>(filtered);
         filtered.clear();
         String q = searchQuery.trim().toLowerCase();
         for (IoTDevice d : allDevices) {
@@ -130,9 +133,29 @@ public class DevicesFragment extends Fragment {
             filtered.add(d);
         }
 
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return oldList.size(); }
+            @Override public int getNewListSize() { return filtered.size(); }
+
+            @Override
+            public boolean areItemsTheSame(int oldPos, int newPos) {
+                return Objects.equals(oldList.get(oldPos).code, filtered.get(newPos).code);
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPos, int newPos) {
+                IoTDevice o = oldList.get(oldPos);
+                IoTDevice n = filtered.get(newPos);
+                return o.isOnline == n.isOnline
+                        && Objects.equals(o.name, n.name)
+                        && Objects.equals(o.categoryId, n.categoryId)
+                        && Objects.equals(o.categoryName, n.categoryName);
+            }
+        });
+
         emptyState.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
         rvDevices.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
-        adapter.notifyDataSetChanged();
+        diff.dispatchUpdatesTo(adapter);
     }
 
     class DeviceAdapter extends RecyclerView.Adapter<DeviceVH> {

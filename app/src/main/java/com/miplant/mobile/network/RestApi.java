@@ -132,8 +132,13 @@ public final class RestApi {
 
     // ==================== IOT (/api/iot/*) ====================
     public static String getDeviceData(String deviceCode) throws IOException {
+        return getDeviceData(deviceCode, null);
+    }
+
+    public static String getDeviceData(String deviceCode, String apiKey) throws IOException {
+        String key = (apiKey != null && !apiKey.trim().isEmpty()) ? apiKey.trim() : deviceCode;
         return ApiClient.requestSync("GET", "/iot/device-data?device_code=" + enc(deviceCode), null,
-                Collections.singletonMap("x-api-key", deviceCode));
+                Collections.singletonMap("x-api-key", key));
     }
 
     public static String triggerManualWatering(String plantUuid, String deviceCode, int durationSec) throws IOException {

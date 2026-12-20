@@ -2,6 +2,9 @@ package com.miplant.mobile.util;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.miplant.mobile.model.UserProfile;
@@ -28,7 +31,24 @@ public class SessionManager {
     private UserProfile cachedProfile;
 
     private SessionManager(Context context) {
-        prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        Context appCtx = context.getApplicationContext();
+        SharedPreferences created;
+        try {
+            MasterKey masterKey = new MasterKey.Builder(appCtx)
+                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                    .build();
+            created = EncryptedSharedPreferences.create(
+                    appCtx,
+                    PREF_NAME + "_enc",
+                    masterKey,
+                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            );
+        } catch (Exception e) {
+            Log.w("SessionManager", "EncryptedSharedPreferences unavailable, falling back", e);
+            created = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        }
+        prefs = created;
     }
 
     public static void init(Context context) {

@@ -4,6 +4,8 @@ import android.os.Handler;
 import android.os.Looper;
 import org.json.JSONObject;
 import java.io.IOException;
+import android.util.Log;
+import java.net.SocketTimeoutException;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -15,6 +17,21 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public final class ApiClient {
+
+    public static class ApiException extends IOException {
+        private final int statusCode;
+        public ApiException(int statusCode, String message) {
+            super(message);
+            this.statusCode = statusCode;
+        }
+        public ApiException(int statusCode, String message, Throwable cause) {
+            super(message, cause);
+            this.statusCode = statusCode;
+        }
+        public int getStatusCode() { return statusCode; }
+        public boolean isUnauthorized() { return statusCode == 401; }
+        public boolean isServerError() { return statusCode >= 500; }
+    }
     public static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final String BASE_URL = com.miplant.mobile.BuildConfig.API_BASE_URL;
     private static volatile String authToken = null;
@@ -69,18 +86,26 @@ public final class ApiClient {
         try (Response resp = client.newCall(rb.build()).execute()) {
             String raw = resp.body() != null ? resp.body().string() : "";
             if (!resp.isSuccessful()) {
-                String msg = "HTTP " + resp.code();
+                int code = resp.code();
+                String detail = (code >= 500)
+                        ? "Server error, please try again later"
+                        : "Request failed";
                 try {
                     JSONObject errObj = new JSONObject(raw);
-                    if (errObj.has("message") && !errObj.isNull("message")) msg += ": " + errObj.getString("message");
-                    else if (errObj.has("error") && !errObj.isNull("error")) msg += ": " + errObj.getString("error");
-                    else msg += ": Request failed";
-                } catch (Exception ignored) {
-                    msg += ": Request failed";
-                }
-                throw new IOException(msg);
+                    if (errObj.has("message") && !errObj.isNull("message")) {
+                        detail = errObj.getString("message");
+                    } else if (errObj.has("error") && !errObj.isNull("error")) {
+                        detail = errObj.getString("error");
+                    }
+                } catch (Exception ignored) { }
+                String msg = "HTTP " + code + ": " + detail;
+                Log.e("ApiClient", method + " " + url + " -> " + msg);
+                throw new ApiException(code, msg);
             }
             return raw;
+        } catch (SocketTimeoutException e) {
+            Log.e("ApiClient", "Timeout on " + method + " " + url, e);
+            throw new ApiException(408, "Connection timed out. Please check your connection.", e);
         }
     }
 
@@ -91,7 +116,7 @@ public final class ApiClient {
                 .build();
         Request req = new Request.Builder().url(fullUrl).get().build();
         try (Response resp = shortClient.newCall(req).execute()) {
-            if (!resp.isSuccessful()) throw new IOException("HTTP " + resp.code());
+            if (!resp.isSuccessful()) throw new ApiException(resp.code(), "HTTP " + resp.code());
             return resp.body() != null ? resp.body().string() : "";
         }
     }

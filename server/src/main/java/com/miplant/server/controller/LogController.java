@@ -19,10 +19,18 @@ public class LogController {
     @GetMapping({"/api/logs/plants", "/api/devices"})
     public ResponseEntity<Map<String, Object>> listPlants(HttpServletRequest req) {
         String userUuid = (String) req.getAttribute("userUuid");
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT p.uuid AS plant_uuid, p.plant_name, d.uuid AS device_uuid, d.device_code, d.device_name, d.description " +
-                        "FROM plants p LEFT JOIN devices d ON p.device_uuid = d.uuid WHERE p.user_uuid = ?",
-                userUuid);
+        List<Map<String, Object>> rows;
+        try {
+            rows = jdbc.queryForList(
+                    "SELECT p.uuid AS plant_uuid, p.plant_name, d.uuid AS device_uuid, d.name AS device_code, d.api_key, d.device_name, d.description " +
+                            "FROM plants p LEFT JOIN devices d ON p.device_uuid = d.uuid WHERE p.user_uuid = ?",
+                    userUuid);
+        } catch (org.springframework.dao.DataAccessException ex) {
+            rows = jdbc.queryForList(
+                    "SELECT p.uuid AS plant_uuid, p.plant_name, d.uuid AS device_uuid, d.device_code, d.device_name, d.description " +
+                            "FROM plants p LEFT JOIN devices d ON p.device_uuid = d.uuid WHERE p.user_uuid = ?",
+                    userUuid);
+        }
         return ok(rows);
     }
 

@@ -1,4 +1,7 @@
 package com.miplant.server.controller;
+import java.security.SecureRandom;
+import java.util.Base64;
+import org.springframework.dao.DataAccessException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -32,7 +35,7 @@ public class IotController {
                                                                   @RequestParam(required = false) String api_key,
                                                                   @RequestParam(required = false) String device_code) {
         String key = extractApiKey(req, null, api_key, device_code);
-        Map<String, Object> device = findDeviceByCode(key);
+        Map<String, Object> device = findDeviceByApiKey(key);
         if (device == null) return err(401, "Invalid or missing x-api-key");
 
         String deviceUuid = String.valueOf(device.get("uuid"));
@@ -59,7 +62,7 @@ public class IotController {
     public ResponseEntity<Map<String, Object>> ingestReading(HttpServletRequest req,
                                                              @RequestBody Map<String, Object> body) {
         String key = extractApiKey(req, body, null, null);
-        Map<String, Object> device = findDeviceByCode(key);
+        Map<String, Object> device = findDeviceByApiKey(key);
         if (device == null) return err(401, "Invalid or missing x-api-key");
 
         String deviceUuid = String.valueOf(device.get("uuid"));
@@ -83,13 +86,13 @@ public class IotController {
     public ResponseEntity<Map<String, Object>> ingestWatering(HttpServletRequest req,
                                                               @RequestBody Map<String, Object> body) {
         String key = extractApiKey(req, body, null, null);
-        Map<String, Object> device = findDeviceByCode(key);
+        Map<String, Object> device = findDeviceByApiKey(key);
         if (device == null) return err(401, "Invalid or missing x-api-key");
 
         int duration = (int) num(body, "duration_seconds", 4);
         String plantUuid = str(body, "plant_uuid");
-        jdbc.update("INSERT INTO watering_events (uuid, plant_uuid, duration_seconds, trigger_source) VALUES (?, ?, ?, ?)",
-                UUID.randomUUID().toString(), plantUuid.isEmpty() ? null : plantUuid, duration, "device");
+        jdbc.update("INSERT INTO watering_events (uuid, plant_uuid, duration_seconds, trigger_type) VALUES (?, ?, ?, ?)",
+                UUID.randomUUID().toString(), plantUuid.isEmpty() ? null : plantUuid, duration, "threshold");
         return ok(HttpStatus.OK, Map.of("recorded", true, "duration_seconds", duration));
     }
 
@@ -112,7 +115,7 @@ public class IotController {
         String deviceCode = str(body, "device_code");
         if (!deviceCode.isEmpty()) pendingWateringSeconds.put(deviceCode, duration);
 
-        jdbc.update("INSERT INTO watering_events (uuid, plant_uuid, duration_seconds, trigger_source) VALUES (?, ?, ?, ?)",
+        jdbc.update("INSERT INTO watering_events (uuid, plant_uuid, duration_seconds, trigger_type) VALUES (?, ?, ?, ?)",
                 UUID.randomUUID().toString(), plantUuid, duration, "manual");
         return ok(HttpStatus.OK, Map.of("queued", true, "plant_uuid", plantUuid, "duration_seconds", duration));
     }
@@ -185,8 +188,17 @@ public class IotController {
         String deviceName = str(body, "device_name").isEmpty() ? ("MiPlant Smart Pot " + deviceCode) : str(body, "device_name");
         String plantName = str(body, "plant_name").isEmpty() ? deviceName : str(body, "plant_name");
 
-        jdbc.update("INSERT INTO devices (uuid, device_code, device_name, ip_address, mac_address) VALUES (?, ?, ?, ?, ?)",
-                deviceUuid, deviceCode, deviceName, str(body, "ip_address"), str(body, "mac_address"));
+        String apiKey = generateApiKey();
+        String description = str(body, "description");
+        boolean hasApiKeyCol = true;
+        try {
+            jdbc.update("INSERT INTO devices (uuid, user_uuid, name, device_name, description, api_key) VALUES (?, ?, ?, ?, ?, ?)",
+                    deviceUuid, authUserUuid, deviceCode, deviceName, description.isEmpty() ? null : description, apiKey);
+        } catch (DataAccessException ex) {
+            hasApiKeyCol = false;
+            jdbc.update("INSERT INTO devices (uuid, device_code, device_name, ip_address, mac_address) VALUES (?, ?, ?, ?, ?)",
+                    deviceUuid, deviceCode, deviceName, str(body, "ip_address"), str(body, "mac_address"));
+        }
         jdbc.update("INSERT INTO plants (uuid, user_uuid, device_uuid, plant_name) VALUES (?, ?, ?, ?)",
                 plantUuid, authUserUuid, deviceUuid, plantName);
 
@@ -194,6 +206,7 @@ public class IotController {
         paired.put("device_uuid", deviceUuid);
         paired.put("plant_uuid", plantUuid);
         paired.put("device_code", deviceCode);
+        if (hasApiKeyCol) paired.put("api_key", apiKey);
         paired.put("device_name", deviceName);
         paired.put("plant_name", plantName);
 
@@ -211,11 +224,25 @@ public class IotController {
         return ok(HttpStatus.OK, Map.of("host_ip", ip, "server", "java-spring-boot"));
     }
 
-    private Map<String, Object> findDeviceByCode(String code) {
-        if (code == null || code.isBlank()) return null;
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM devices WHERE device_code = ? LIMIT 1", code);
-        return rows.isEmpty() ? null : rows.get(0);
+    private static final SecureRandom API_KEY_RNG = new SecureRandom();
+
+    private static String generateApiKey() {
+        byte[] bytes = new byte[24]; // 24 bytes -> 32 Base64URL chars
+        API_KEY_RNG.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private Map<String, Object> findDeviceByApiKey(String key) {
+        if (key == null || key.isBlank()) return null;
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "SELECT * FROM devices WHERE api_key = ? LIMIT 1", key);
+            return rows.isEmpty() ? null : rows.get(0);
+        } catch (DataAccessException ex) {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                    "SELECT * FROM devices WHERE device_code = ? LIMIT 1", key);
+            return rows.isEmpty() ? null : rows.get(0);
+        }
     }
 
     private static String extractApiKey(HttpServletRequest req, Map<String, Object> body, String qApi, String qCode) {
