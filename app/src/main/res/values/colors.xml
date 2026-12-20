@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_canvas">#060D1C</color>
+    <color name="header_bg">#101B2E</color>
+    <color name="surface_card">#14243B</color>
+    <color name="surface_stroke">#283A4B</color>
+    <color name="surface_inner">#0E1B2F</color>
+    <color name="surface_input_dark">#08101E</color>
+    <color name="surface_well">#091220</color>
+    <color name="surface_modal">#101C2F</color>
+    <color name="profile_bg">#0E2257</color>
+    <color name="profile_banner">#141F30</color>
+    <color name="hero_overlay">#59060D1C</color>
+
+    <color name="surface_light">#FFFFFF</color>
+    <color name="checkbox_bg">#ECECEC</color>
+    <color name="primary_blue">#168FFF</color>
+    <color name="primary_blue_pressed">#0D73D6</color>
+    <color name="brand_green">#70A259</color>
+    <color name="brand_green_accent">#86C265</color>
+    <color name="save_mint">#5EE7B5</color>
+    <color name="delete_red">#F4434E</color>
+    <color name="reconnect_green">#4B8F29</color>
+    <color name="apply_green">#3F7D20</color>
+    <color name="toggle_on">#22C55E</color>
+    <color name="toggle_off">#9CA3AF</color>
+
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#D1D5DB</color>
+    <color name="text_muted">#B0B7C3</color>
+    <color name="text_slate">#94A3B8</color>
+    <color name="text_dark">#111827</color>
+    <color name="text_navy_dark">#0F172A</color>
+    <color name="placeholder">#4B5563</color>
+    <color name="accent_sky">#38BDF8</color>
+    <color name="accent_sky_soft">#93C5FD</color>
+    <color name="danger_red">#DC2626</color>
+
+    <color name="status_online_bg">#2422C55E</color>
+    <color name="status_online_border">#6122C55E</color>
+    <color name="status_online_dot">#22C55E</color>
+    <color name="status_online_text">#86EFAC</color>
+    <color name="status_offline_bg">#1FEF4444</color>
+    <color name="status_offline_border">#57EF4444</color>
+    <color name="status_offline_dot">#EF4444</color>
+    <color name="status_offline_text">#FCA5A5</color>
+
+    <color name="popup_pink_bg">#FCE7F3</color>
+    <color name="popup_pink_border">#F9A8D4</color>
+    <color name="popup_pink_text">#9D174D</color>
+    <color name="popup_pink_icon">#BE185D</color>
+
+    <color name="divider_white">#73FFFFFF</color>
+    <color name="divider_subtle">#0FFFFFFF</color>
+</resources>

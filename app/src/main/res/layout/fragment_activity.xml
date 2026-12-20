@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_canvas"
+    android:orientation="vertical">
+
+    <!-- Top Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/header_bg"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="40dp"
+        android:paddingBottom="14dp">
+
+        <ImageView android:id="@+id/btnActBack" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginEnd="6dp" android:padding="5dp" android:src="@drawable/ic_chevron_left" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Activity" android:textColor="@color/text_primary" android:textSize="24sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Pinned Search Frame + Inline Filter Host -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_surface"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_input_white"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="6dp">
+
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_search" />
+                <EditText
+                    android:id="@+id/etActivitySearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Search activity or device"
+                    android:singleLine="true"
+                    android:textColor="@color/text_dark"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="14sp" />
+
+                <View android:layout_width="1dp" android:layout_height="22dp" android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:background="#CBD5E1" />
+
+                <FrameLayout
+                    android:id="@+id/btnActFilterToggle"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp">
+                    <ImageView android:id="@+id/ivActFilterIcon" android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_sliders" android:tint="#0F172A" />
+                    <View android:id="@+id/dotActFilterActive" android:layout_width="6dp" android:layout_height="6dp" android:layout_gravity="top|end" android:layout_margin="4dp" android:background="@drawable/bg_dot_circle" android:backgroundTint="@color/primary_blue" android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Inline Filter Host (Visible only when filter UI mode = inline) -->
+            <FrameLayout
+                android:id="@+id/inlineFilterContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="12dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Scrollable Multi-Month Activity Feed -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="112dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/activityFeedContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+</LinearLayout>
