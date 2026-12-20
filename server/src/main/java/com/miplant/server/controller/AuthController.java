@@ -5,10 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.miplant.server.security.JwtUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +31,7 @@ import java.util.regex.Pattern;
 
 @RestController
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final Pattern SPECIAL_PATTERN = Pattern.compile("[!@#$%^&*()_+=\\-{}\\[\\]:;\"'<>,.?/\\\\|]");
     private static final long TOKEN_TTL_MS = 30L * 24 * 60 * 60 * 1000;
@@ -39,6 +45,11 @@ public class AuthController {
     private final SecureRandom random = new SecureRandom();
     private final Map<String, ResetEntry> resetTokens = new ConcurrentHashMap<>();
 
+    @Autowired(required = false)
+    private JavaMailSender mailSender;
+
+    @Value("${spring.mail.username:}")
+    private String mailFrom;
     @Value("${app.google.client-id:}")
     private String googleClientId;
     @Value("${app.google.callback-url:}")
@@ -171,11 +182,36 @@ public class AuthController {
         String code = String.valueOf(min + random.nextInt(range));
         resetTokens.put(email, new ResetEntry(code, System.currentTimeMillis() + RESET_TTL_MS));
 
+        boolean emailSent = sendOtpEmail(email, code);
+
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("email", email);
         data.put("expiresInSec", 60);
         data.put("codeLength", len);
-        return ok(HttpStatus.OK, "Verification code generated.", data);
+        data.put("emailSent", emailSent);
+        String msg = emailSent
+                ? "Verification code sent to your email."
+                : "Verification code generated (SMTP not configured on server).";
+        return ok(HttpStatus.OK, msg, data);
+    }
+
+    private boolean sendOtpEmail(String toEmail, String code) {
+        if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
+            log.info("SMTP not configured; skipping email dispatch for {}", toEmail);
+            return false;
+        }
+        try {
+            SimpleMailMessage msg = new SimpleMailMessage();
+            msg.setFrom(mailFrom);
+            msg.setTo(toEmail);
+            msg.setSubject("MiPlant Password Reset Code");
+            msg.setText("Your MiPlant verification code is: " + code + "\n\nThis code expires in 15 minutes.");
+            mailSender.send(msg);
+            return true;
+        } catch (Exception e) {
+            log.warn("SMTP send failed for {}: {}", toEmail, e.getMessage());
+            return false;
+        }
     }
 
     @PostMapping({"/api/auth/verify-reset-token", "/api/auth/verify-reset-code"})

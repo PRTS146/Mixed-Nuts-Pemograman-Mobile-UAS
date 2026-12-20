@@ -1,20 +1,68 @@
 package com.miplant.mobile.network;
 
-import org.json.JSONObject;
+import android.util.Log;
+import com.google.gson.JsonObject;
+import com.miplant.mobile.BuildConfig;
+import com.miplant.mobile.util.SessionManager;
 import java.io.IOException;
+import java.net.SocketTimeoutException;
 import java.net.URLEncoder;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import okhttp3.ResponseBody;
+import org.json.JSONObject;
+import retrofit2.Call;
+import retrofit2.Response;
 
 /**
- * Complete REST API client mirroring every route in server/src/routes/*.ts.
- * Base URL: https://api.praktikumlullabye.my.id/api
+ * REST API client mirroring server routes.
+ * Core auth, plant list, delete, and manual watering routes execute via Retrofit + Gson.
  */
 public final class RestApi {
-    private static final String SERVER_ROOT = "https://api.praktikumlullabye.my.id";
+    private static final String SERVER_ROOT = BuildConfig.API_BASE_URL.replaceAll("/api/?$", "");
 
     private RestApi() {}
+
+    private static String bearerHeader() {
+        String token = ApiClient.getAuthToken();
+        if ((token == null || token.isEmpty()) && SessionManager.getInstance() != null) {
+            token = SessionManager.getInstance().getAuthToken();
+        }
+        return (token != null && !token.isEmpty()) ? "Bearer " + token : null;
+    }
+
+    private static String executeRetrofit(String method, String path, Call<JsonObject> call) throws IOException {
+        try {
+            Response<JsonObject> resp = call.execute();
+            if (!resp.isSuccessful()) {
+                int code = resp.code();
+                String raw = "";
+                try (ResponseBody eb = resp.errorBody()) {
+                    if (eb != null) raw = eb.string();
+                }
+                String detail = (code >= 500)
+                        ? "Server error, please try again later"
+                        : "Request failed";
+                try {
+                    JSONObject errObj = new JSONObject(raw);
+                    if (errObj.has("message") && !errObj.isNull("message")) {
+                        detail = errObj.getString("message");
+                    } else if (errObj.has("error") && !errObj.isNull("error")) {
+                        detail = errObj.getString("error");
+                    }
+                } catch (Exception ignored) { }
+                String msg = "HTTP " + code + ": " + detail;
+                Log.e("ApiClient", method + " " + path + " -> " + msg);
+                throw new ApiClient.ApiException(code, msg);
+            }
+            JsonObject body = resp.body();
+            return body != null ? body.toString() : "";
+        } catch (SocketTimeoutException e) {
+            Log.e("ApiClient", "Timeout on " + method + " " + path, e);
+            throw new ApiClient.ApiException(408, "Connection timed out. Please check your connection.", e);
+        }
+    }
 
     // ==================== HEALTH ====================
     public static String checkHealth() throws IOException {
@@ -23,24 +71,20 @@ public final class RestApi {
 
     // ==================== AUTH (/api/auth/*) ====================
     public static String signUp(String email, String password, String displayName, String resetCode) throws IOException {
-        try {
-            JSONObject body = new JSONObject();
-            body.put("email", email);
-            body.put("password", password);
-            body.put("display_name", displayName);
-            if (resetCode != null) body.put("reset_code", resetCode);
-            return ApiClient.requestSync("POST", "/auth/signup", body, null);
-        } catch (IOException e) { throw e; } catch (Exception e) { throw new IOException(e.getMessage(), e); }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("email", email);
+        body.put("password", password);
+        body.put("display_name", displayName);
+        if (resetCode != null) body.put("reset_code", resetCode);
+        return executeRetrofit("POST", "/auth/signup", RetrofitClient.getApiService().signUp(body));
     }
 
     public static String signIn(String email, String password, boolean rememberMe) throws IOException {
-        try {
-            JSONObject body = new JSONObject();
-            body.put("email", email);
-            body.put("password", password);
-            body.put("rememberMe", rememberMe);
-            return ApiClient.requestSync("POST", "/auth/signin", body, null);
-        } catch (IOException e) { throw e; } catch (Exception e) { throw new IOException(e.getMessage(), e); }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("email", email);
+        body.put("password", password);
+        body.put("rememberMe", rememberMe);
+        return executeRetrofit("POST", "/auth/signin", RetrofitClient.getApiService().signIn(body));
     }
 
     public static String logout() throws IOException {
@@ -142,13 +186,12 @@ public final class RestApi {
     }
 
     public static String triggerManualWatering(String plantUuid, String deviceCode, int durationSec) throws IOException {
-        try {
-            JSONObject body = new JSONObject();
-            body.put("plant_uuid", plantUuid);
-            if (deviceCode != null) body.put("device_code", deviceCode);
-            body.put("duration_seconds", durationSec);
-            return ApiClient.requestSync("POST", "/iot/water", body, null);
-        } catch (IOException e) { throw e; } catch (Exception e) { throw new IOException(e.getMessage(), e); }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("plant_uuid", plantUuid);
+        if (deviceCode != null) body.put("device_code", deviceCode);
+        body.put("duration_seconds", durationSec);
+        return executeRetrofit("POST", "/iot/water",
+                RetrofitClient.getApiService().triggerWatering(bearerHeader(), body));
     }
 
     public static String getWateringStatus() throws IOException {
@@ -181,11 +224,13 @@ public final class RestApi {
 
     // ==================== LOGS (/api/logs/*) ====================
     public static String listPlants() throws IOException {
-        return ApiClient.requestSync("GET", "/logs/plants", null, null);
+        return executeRetrofit("GET", "/logs/plants",
+                RetrofitClient.getApiService().getPlants(bearerHeader()));
     }
 
     public static String deletePlant(String plantUuid) throws IOException {
-        return ApiClient.requestSync("DELETE", "/logs/plants/" + enc(plantUuid), null, null);
+        return executeRetrofit("DELETE", "/logs/plants/" + plantUuid,
+                RetrofitClient.getApiService().deletePlant(bearerHeader(), plantUuid));
     }
 
     public static String getPlantCalendar(String plantUuid, int year, int month) throws IOException {

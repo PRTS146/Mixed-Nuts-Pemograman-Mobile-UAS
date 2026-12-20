@@ -1,17 +1,16 @@
 package com.miplant.mobile;
 
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
-import android.widget.ImageView;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.miplant.mobile.ui.home.HomeFragment;
 import com.miplant.mobile.ui.main.MainViewModel;
 import com.miplant.mobile.ui.main.PlaceholderTabFragment;
+import com.miplant.mobile.util.NotificationHelper;
 
 public class MainActivity extends AppCompatActivity {
     public static final int TAB_HOME = 0;
@@ -20,8 +19,8 @@ public class MainActivity extends AppCompatActivity {
     public static final int TAB_ME = 3;
 
     private int activeTab = TAB_HOME;
-    private ImageView ivHome, ivDevices, ivActivity, ivMe;
-    private TextView tvHome, tvDevices, tvActivity, tvMe;
+    private boolean updatingNav = false;
+    private BottomNavigationView bottomNavView;
     private MainViewModel viewModel;
 
     @Override
@@ -29,40 +28,84 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        NotificationHelper.createChannel(this);
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        bottomNavView = findViewById(R.id.bottomNavView);
+        bottomNavView.getMenu().findItem(R.id.nav_placeholder).setEnabled(false);
 
-        ivHome = findViewById(R.id.ivNavHome);
-        ivDevices = findViewById(R.id.ivNavDevices);
-        ivActivity = findViewById(R.id.ivNavActivity);
-        ivMe = findViewById(R.id.ivNavMe);
-        tvHome = findViewById(R.id.tvNavHome);
-        tvDevices = findViewById(R.id.tvNavDevices);
-        tvActivity = findViewById(R.id.tvNavActivity);
-        tvMe = findViewById(R.id.tvNavMe);
+        bottomNavView.setOnItemSelectedListener(item -> {
+            if (updatingNav) return true;
+            int id = item.getItemId();
+            if (id == R.id.nav_placeholder) return false;
+            int tab = TAB_HOME;
+            if (id == R.id.nav_devices) tab = TAB_DEVICES;
+            else if (id == R.id.nav_activity) tab = TAB_ACTIVITY;
+            else if (id == R.id.nav_me) tab = TAB_ME;
+            switchTab(tab, null);
+            return true;
+        });
 
-        findViewById(R.id.navHome).setOnClickListener(v -> switchTab(TAB_HOME, null));
-        findViewById(R.id.navDevices).setOnClickListener(v -> switchTab(TAB_DEVICES, null));
-        findViewById(R.id.navActivity).setOnClickListener(v -> switchTab(TAB_ACTIVITY, null));
-        findViewById(R.id.navMe).setOnClickListener(v -> switchTab(TAB_ME, null));
+        viewModel.getSelectedTab().observe(this, tabKey -> {
+            int tab = keyToTab(tabKey);
+            activeTab = tab;
+            syncBottomNav(tab);
+        });
+
         findViewById(R.id.btnNavAdd).setOnClickListener(v -> {
             try {
                 startActivity(new Intent(this, Class.forName("com.miplant.mobile.ui.devices.AddDeviceActivity")));
             } catch (Exception e) {
-                Toast.makeText(this, "Add Device will be added in Step 5", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Add Device unavailable", Toast.LENGTH_SHORT).show();
             }
         });
 
-        if (savedInstanceState == null) switchTab(TAB_HOME, null);
+        if (savedInstanceState == null) {
+            switchTab(TAB_HOME, null);
+        } else {
+            int restored = keyToTab(viewModel.getSelectedTab().getValue());
+            activeTab = restored;
+            syncBottomNav(restored);
+        }
     }
 
     public void switchTab(int tab, String deepLinkEventId) {
         activeTab = tab;
+        viewModel.setSelectedTab(tabToKey(tab));
         Fragment f = createTabFragment(tab, deepLinkEventId);
         getSupportFragmentManager().beginTransaction()
                 .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
                 .replace(R.id.mainFragmentContainer, f)
                 .commit();
-        updateBottomNavStyles();
+        syncBottomNav(tab);
+    }
+
+    private void syncBottomNav(int tab) {
+        int menuId = R.id.nav_home;
+        if (tab == TAB_DEVICES) menuId = R.id.nav_devices;
+        else if (tab == TAB_ACTIVITY) menuId = R.id.nav_activity;
+        else if (tab == TAB_ME) menuId = R.id.nav_me;
+        if (bottomNavView.getSelectedItemId() != menuId) {
+            updatingNav = true;
+            try {
+                bottomNavView.setSelectedItemId(menuId);
+            } finally {
+                updatingNav = false;
+            }
+        }
+    }
+
+    private static String tabToKey(int tab) {
+        if (tab == TAB_DEVICES) return "devices";
+        if (tab == TAB_ACTIVITY) return "activity";
+        if (tab == TAB_ME) return "me";
+        return "home";
+    }
+
+    private static int keyToTab(String key) {
+        if ("devices".equals(key)) return TAB_DEVICES;
+        if ("activity".equals(key)) return TAB_ACTIVITY;
+        if ("me".equals(key)) return TAB_ME;
+        return TAB_HOME;
     }
 
     private Fragment createTabFragment(int tab, String deepLinkEventId) {
@@ -82,18 +125,5 @@ public class MainActivity extends AppCompatActivity {
             String title = tab == TAB_DEVICES ? "Device Manager" : (tab == TAB_ACTIVITY ? "Activity" : "Profile");
             return PlaceholderTabFragment.newInstance(title);
         }
-    }
-
-    private void updateBottomNavStyles() {
-        applyTab(ivHome, tvHome, activeTab == TAB_HOME, 0xFF168FFF, 0xFF475569);
-        applyTab(ivDevices, tvDevices, activeTab == TAB_DEVICES, 0xFF168FFF, 0xFF475569);
-        applyTab(ivActivity, tvActivity, activeTab == TAB_ACTIVITY, 0xFF168FFF, 0xFF475569);
-        applyTab(ivMe, tvMe, activeTab == TAB_ME, 0xFF168FFF, 0xFF334155);
-    }
-
-    private void applyTab(ImageView iv, TextView tv, boolean act, int aCol, int iCol) {
-        iv.setColorFilter(act ? aCol : iCol);
-        tv.setTextColor(act ? aCol : 0xFF475569);
-        tv.setTypeface(null, act ? Typeface.BOLD : Typeface.NORMAL);
     }
 }

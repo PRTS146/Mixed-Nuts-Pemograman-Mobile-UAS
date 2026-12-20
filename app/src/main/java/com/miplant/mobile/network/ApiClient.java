@@ -2,9 +2,9 @@ package com.miplant.mobile.network;
 
 import android.os.Handler;
 import android.os.Looper;
-import org.json.JSONObject;
-import java.io.IOException;
 import android.util.Log;
+import com.miplant.mobile.BuildConfig;
+import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -15,6 +15,8 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import okhttp3.logging.HttpLoggingInterceptor;
+import org.json.JSONObject;
 
 public final class ApiClient {
 
@@ -32,20 +34,30 @@ public final class ApiClient {
         public boolean isUnauthorized() { return statusCode == 401; }
         public boolean isServerError() { return statusCode >= 500; }
     }
+
     public static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
-    private static final String BASE_URL = com.miplant.mobile.BuildConfig.API_BASE_URL;
+    private static final String BASE_URL = BuildConfig.API_BASE_URL;
     private static volatile String authToken = null;
 
-    private static final OkHttpClient client = new OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
-            .build();
-
+    private static final OkHttpClient client = createHttpClient();
     private static final ExecutorService executor = Executors.newCachedThreadPool();
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private ApiClient() {}
+
+    private static OkHttpClient createHttpClient() {
+        HttpLoggingInterceptor logging = new HttpLoggingInterceptor(msg -> Log.d("MiPlantHttp", msg));
+        logging.setLevel(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BASIC : HttpLoggingInterceptor.Level.NONE);
+        logging.redactHeader("Authorization");
+        logging.redactHeader("x-api-key");
+
+        return new OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
+                .addInterceptor(logging)
+                .build();
+    }
 
     public static void setAuthToken(String token) { authToken = token; }
     public static String getAuthToken() { return authToken; }
@@ -118,6 +130,9 @@ public final class ApiClient {
         try (Response resp = shortClient.newCall(req).execute()) {
             if (!resp.isSuccessful()) throw new ApiException(resp.code(), "HTTP " + resp.code());
             return resp.body() != null ? resp.body().string() : "";
+        } catch (SocketTimeoutException e) {
+            Log.e("ApiClient", "Timeout on GET " + fullUrl, e);
+            throw new ApiException(408, "Connection timed out. Please check your connection.", e);
         }
     }
 }
