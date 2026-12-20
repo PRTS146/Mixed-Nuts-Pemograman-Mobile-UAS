@@ -27,7 +27,7 @@ public class NotificationController {
             @RequestParam(required = false) String search) {
         String userUuid = (String) req.getAttribute("userUuid");
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT w.uuid AS id, 'watering' AS eventType, p.plant_name AS deviceName, " +
+                "SELECT w.uuid AS id, 'watering' AS eventType, p.name AS deviceName, " +
                         "w.duration_seconds, w.created_at AS timestamp " +
                         "FROM watering_events w JOIN plants p ON w.plant_uuid = p.uuid " +
                         "WHERE p.user_uuid = ? ORDER BY w.created_at DESC LIMIT 100",

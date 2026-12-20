@@ -1,6 +1,7 @@
 package com.miplant.mobile.network;
 
 import android.util.Log;
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.miplant.mobile.BuildConfig;
 import com.miplant.mobile.util.SessionManager;
@@ -32,9 +33,9 @@ public final class RestApi {
         return (token != null && !token.isEmpty()) ? "Bearer " + token : null;
     }
 
-    private static String executeRetrofit(String method, String path, Call<JsonObject> call) throws IOException {
+    private static <T> String executeRetrofit(String method, String path, Call<T> call) throws IOException {
         try {
-            Response<JsonObject> resp = call.execute();
+            Response<T> resp = call.execute();
             if (!resp.isSuccessful()) {
                 int code = resp.code();
                 String raw = "";
@@ -56,8 +57,8 @@ public final class RestApi {
                 Log.e("ApiClient", method + " " + path + " -> " + msg);
                 throw new ApiClient.ApiException(code, msg);
             }
-            JsonObject body = resp.body();
-            return body != null ? body.toString() : "";
+            T body = resp.body();
+            return body != null ? new Gson().toJson(body) : "";
         } catch (SocketTimeoutException e) {
             Log.e("ApiClient", "Timeout on " + method + " " + path, e);
             throw new ApiClient.ApiException(408, "Connection timed out. Please check your connection.", e);
@@ -145,13 +146,12 @@ public final class RestApi {
     }
 
     public static String updateDisplayName(String uuid, String email, String displayName) throws IOException {
-        try {
-            JSONObject body = new JSONObject();
-            if (uuid != null && !uuid.isEmpty()) body.put("uuid", uuid);
-            body.put("email", email);
-            body.put("display_name", displayName);
-            return ApiClient.requestSync("PUT", "/auth/display-name", body, null);
-        } catch (IOException e) { throw e; } catch (Exception e) { throw new IOException(e.getMessage(), e); }
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (uuid != null && !uuid.isEmpty()) body.put("uuid", uuid);
+        body.put("email", email);
+        body.put("display_name", displayName);
+        return executeRetrofit("PUT", "/auth/display-name",
+                RetrofitClient.getApiService().updateDisplayName(body));
     }
 
     public static String updateAvatar(String uuid, String email, String avatarUrl) throws IOException {

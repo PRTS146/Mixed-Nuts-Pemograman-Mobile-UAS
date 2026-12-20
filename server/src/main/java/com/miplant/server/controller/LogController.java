@@ -22,12 +22,12 @@ public class LogController {
         List<Map<String, Object>> rows;
         try {
             rows = jdbc.queryForList(
-                    "SELECT p.uuid AS plant_uuid, p.plant_name, d.uuid AS device_uuid, d.name AS device_code, d.api_key, d.device_name, d.description " +
+                    "SELECT p.uuid AS plant_uuid, p.name AS plant_name, d.uuid AS device_uuid, d.name AS device_code, d.api_key, d.device_name, d.description " +
                             "FROM plants p LEFT JOIN devices d ON p.device_uuid = d.uuid WHERE p.user_uuid = ?",
                     userUuid);
         } catch (org.springframework.dao.DataAccessException ex) {
             rows = jdbc.queryForList(
-                    "SELECT p.uuid AS plant_uuid, p.plant_name, d.uuid AS device_uuid, d.device_code, d.device_name, d.description " +
+                    "SELECT p.uuid AS plant_uuid, p.name AS plant_name, d.uuid AS device_uuid, d.name AS device_code, d.device_name, d.description " +
                             "FROM plants p LEFT JOIN devices d ON p.device_uuid = d.uuid WHERE p.user_uuid = ?",
                     userUuid);
         }
@@ -108,15 +108,15 @@ public class LogController {
 
     @GetMapping("/api/memos")
     public ResponseEntity<Map<String, Object>> getMemos() {
-        return ok(jdbc.queryForList("SELECT * FROM memos ORDER BY created_at DESC"));
+        return ok(jdbc.queryForList("SELECT *, description AS content FROM memos ORDER BY created_at DESC"));
     }
 
     @PostMapping("/api/memos")
     public ResponseEntity<Map<String, Object>> saveMemo(@RequestBody Map<String, Object> body) {
         String id = body.get("uuid") != null ? String.valueOf(body.get("uuid")) : UUID.randomUUID().toString();
         String title = String.valueOf(body.getOrDefault("title", "Memo"));
-        String content = String.valueOf(body.getOrDefault("content", ""));
-        jdbc.update("INSERT INTO memos (uuid, title, content) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE title = VALUES(title), content = VALUES(content)",
+        String content = String.valueOf(body.getOrDefault("description", body.getOrDefault("content", "")));
+        jdbc.update("INSERT INTO memos (uuid, title, description) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description)",
                 id, title, content);
         return getMemos();
     }

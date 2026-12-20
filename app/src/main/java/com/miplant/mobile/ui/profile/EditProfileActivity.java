@@ -145,7 +145,7 @@ public class EditProfileActivity extends AppCompatActivity {
             avatarCircle.setVisibility(View.VISIBLE);
             tvHelper.setText("Paste a direct http:// or https:// image URL below to update your profile picture.");
             tvLabel.setText("Profile Image URL");
-            etInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+            etInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(255)});
             etInput.setHint("https://example.com/photo.jpg");
             etInput.setText(p.avatarUrl != null ? p.avatarUrl : "");
             if (p.avatarUrl != null && !p.avatarUrl.isEmpty() && !isDestroyed() && !isFinishing()) {

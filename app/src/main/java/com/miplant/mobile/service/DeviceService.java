@@ -5,7 +5,9 @@ import com.miplant.mobile.model.IoTDevice;
 import com.miplant.mobile.model.PlantCategory;
 import com.miplant.mobile.model.UserProfile;
 import com.miplant.mobile.network.ApiClient;
+import com.miplant.mobile.network.PlantListResponse;
 import com.miplant.mobile.network.RestApi;
+import com.miplant.mobile.network.RetrofitClient;
 import com.miplant.mobile.network.ServiceCallback;
 import com.miplant.mobile.util.InputSanitizer;
 import com.miplant.mobile.util.SessionManager;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import retrofit2.Response;
 
 public class DeviceService {
     public static final long DEFAULT_WATERING_DURATION_MS = 4000L;
@@ -137,7 +140,27 @@ public class DeviceService {
     public void fetchDevices(ServiceCallback<List<IoTDevice>> cb) {
         ApiClient.runAsync(() -> {
             try {
-                List<JSONObject> items = extractJsonList(RestApi.listPlants());
+                Response<PlantListResponse> response = RetrofitClient.getApiService().getPlants(null).execute();
+                if (!response.isSuccessful()) {
+                    throw new java.io.IOException("GET /logs/plants failed with HTTP " + response.code());
+                }
+                PlantListResponse payload = response.body();
+                if (payload == null || !payload.success || payload.data == null) {
+                    throw new java.io.IOException("GET /logs/plants returned an invalid response.");
+                }
+                List<JSONObject> items = new ArrayList<>();
+                for (PlantListResponse.PlantRecord record : payload.data) {
+                    if (record == null) continue;
+                    JSONObject item = new JSONObject();
+                    item.put("plant_uuid", record.plantUuid);
+                    item.put("plant_name", record.plantName);
+                    item.put("device_uuid", record.deviceUuid);
+                    item.put("device_code", record.deviceCode);
+                    item.put("api_key", record.apiKey);
+                    item.put("device_name", record.deviceName);
+                    item.put("description", record.description);
+                    items.add(item);
+                }
                 List<IoTDevice> result = new ArrayList<>();
                 for (int i = 0; i < items.size(); i++) {
                     JSONObject item = items.get(i);
@@ -148,7 +171,7 @@ public class DeviceService {
                     // 1. Live telemetry from GET /api/iot/device-data?device_code=...
                     if (code != null && !code.isEmpty()) {
                         try {
-                            JSONObject liveObj = new JSONObject(RestApi.getDeviceData(code));
+                            JSONObject liveObj = new JSONObject(RestApi.getDeviceData(code, item.optString("api_key", null)));
                             JSONObject data = liveObj.optJSONObject("data") != null ? liveObj.getJSONObject("data") : liveObj;
                             JSONObject reading = data.optJSONObject("latestReading") != null ? data.getJSONObject("latestReading")
                                     : (data.optJSONObject("latest_reading") != null ? data.getJSONObject("latest_reading") : data);
@@ -180,13 +203,6 @@ public class DeviceService {
                     ApiClient.postMain(() -> cb.onSuccess(copy));
                 }
             } catch (Exception e) {
-                synchronized (DeviceService.this) {
-                    if (!simulatedDevices.isEmpty()) {
-                        List<IoTDevice> copy = new ArrayList<>(simulatedDevices);
-                        ApiClient.postMain(() -> cb.onSuccess(copy));
-                        return;
-                    }
-                }
                 ApiClient.postMain(() -> cb.onError(e.getMessage() != null ? e.getMessage() : "Unable to fetch IoT devices."));
             }
         });

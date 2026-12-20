@@ -24,7 +24,7 @@ public final class UserService {
     public static String validateAvatarUrl(String value) {
         String trimmed = value != null ? value.trim() : "";
         if (trimmed.isEmpty()) return null;
-        if (trimmed.length() > 500) return "Image URL must be 500 characters or fewer.";
+        if (trimmed.length() > 255) return "Image URL must be 255 characters or fewer.";
         try {
             URL u = new URL(trimmed);
             if ((!"http".equalsIgnoreCase(u.getProtocol()) && !"https".equalsIgnoreCase(u.getProtocol())) || u.getHost() == null || u.getHost().isEmpty())

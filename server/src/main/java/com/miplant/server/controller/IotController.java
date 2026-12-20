@@ -40,7 +40,7 @@ public class IotController {
 
         String deviceUuid = String.valueOf(device.get("uuid"));
         List<Map<String, Object>> plants = jdbc.queryForList(
-                "SELECT uuid, plant_name FROM plants WHERE device_uuid = ? LIMIT 1", deviceUuid);
+                "SELECT uuid, name AS plant_name FROM plants WHERE device_uuid = ? LIMIT 1", deviceUuid);
         Map<String, Object> latestReading = Map.of();
         if (!plants.isEmpty()) {
             String plantUuid = String.valueOf(plants.get(0).get("uuid"));
@@ -142,7 +142,7 @@ public class IotController {
         String plantUuid = str(body, "plant_uuid");
         String plantName = str(body, "plant_name");
         if (!plantUuid.isEmpty() && !plantName.isEmpty()) {
-            jdbc.update("UPDATE plants SET plant_name = ? WHERE uuid = ? AND user_uuid = ?",
+            jdbc.update("UPDATE plants SET name = ? WHERE uuid = ? AND user_uuid = ?",
                     plantName, plantUuid, userUuid);
         }
         return ok(HttpStatus.OK, wateringConfig);
@@ -190,23 +190,21 @@ public class IotController {
 
         String apiKey = generateApiKey();
         String description = str(body, "description");
-        boolean hasApiKeyCol = true;
         try {
             jdbc.update("INSERT INTO devices (uuid, user_uuid, name, device_name, description, api_key) VALUES (?, ?, ?, ?, ?, ?)",
                     deviceUuid, authUserUuid, deviceCode, deviceName, description.isEmpty() ? null : description, apiKey);
         } catch (DataAccessException ex) {
-            hasApiKeyCol = false;
-            jdbc.update("INSERT INTO devices (uuid, device_code, device_name, ip_address, mac_address) VALUES (?, ?, ?, ?, ?)",
-                    deviceUuid, deviceCode, deviceName, str(body, "ip_address"), str(body, "mac_address"));
+            jdbc.update("INSERT INTO devices (uuid, user_uuid, name, device_name, api_key) VALUES (?, ?, ?, ?, ?)",
+                    deviceUuid, authUserUuid, deviceCode, deviceName, apiKey);
         }
-        jdbc.update("INSERT INTO plants (uuid, user_uuid, device_uuid, plant_name) VALUES (?, ?, ?, ?)",
+        jdbc.update("INSERT INTO plants (uuid, user_uuid, device_uuid, name) VALUES (?, ?, ?, ?)",
                 plantUuid, authUserUuid, deviceUuid, plantName);
 
         Map<String, Object> paired = new LinkedHashMap<>();
         paired.put("device_uuid", deviceUuid);
         paired.put("plant_uuid", plantUuid);
         paired.put("device_code", deviceCode);
-        if (hasApiKeyCol) paired.put("api_key", apiKey);
+        paired.put("api_key", apiKey);
         paired.put("device_name", deviceName);
         paired.put("plant_name", plantName);
 
@@ -240,7 +238,7 @@ public class IotController {
             return rows.isEmpty() ? null : rows.get(0);
         } catch (DataAccessException ex) {
             List<Map<String, Object>> rows = jdbc.queryForList(
-                    "SELECT * FROM devices WHERE device_code = ? LIMIT 1", key);
+                    "SELECT * FROM devices WHERE name = ? LIMIT 1", key);
             return rows.isEmpty() ? null : rows.get(0);
         }
     }

@@ -139,7 +139,7 @@ public class DevicesFragment extends Fragment {
 
             @Override
             public boolean areItemsTheSame(int oldPos, int newPos) {
-                return Objects.equals(oldList.get(oldPos).code, filtered.get(newPos).code);
+                return Objects.equals(oldList.get(oldPos).id, filtered.get(newPos).id);
             }
 
             @Override
@@ -148,8 +148,12 @@ public class DevicesFragment extends Fragment {
                 IoTDevice n = filtered.get(newPos);
                 return o.isOnline == n.isOnline
                         && Objects.equals(o.name, n.name)
+                        && Objects.equals(o.code, n.code)
                         && Objects.equals(o.categoryId, n.categoryId)
-                        && Objects.equals(o.categoryName, n.categoryName);
+                        && Objects.equals(o.categoryName, n.categoryName)
+                        && o.soilMoisturePercent == n.soilMoisturePercent
+                        && Objects.equals(o.mode, n.mode)
+                        && Objects.equals(o.description, n.description);
             }
         });
 
